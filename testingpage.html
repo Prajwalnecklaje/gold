@@ -64,7 +64,76 @@
 
     #open-modal:hover {
       background: #4858e8;
-    }
+    } 
+  body { margin: 0; font-family: Arial, sans-serif; background: #fafafa; color: #333; }
+  .topbar { height: 50px; background: #b48bbd; }
+  .header { height: 120px; background: #fff; border-bottom: 2px solid #ddd; padding: 20px; box-sizing: border-box; }
+  .toolbar { position: relative; display: flex; gap: 30px; padding: 14px 20px; font-size: 18px; background: #fff; }
+  .toolbar button { font: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+
+  /* The dropdown: fixed height + overflow scroll = the key ingredient */
+  .dropdown {
+    position: absolute; top: 48px; left: 10px; width: 340px;
+    max-height: 320px;          /* shorter than its content */
+    overflow-y: auto;           /* so it scrolls internally */
+    background: #fff; border: 1px solid #ccc; border-radius: 6px;
+    box-shadow: 0 4px 12px rgba(0,0,0,.15); z-index: 10;
+  }
+  .dropdown.hidden { display: none; }
+  .group { background: #87929a; color: #fff; font-weight: bold; padding: 10px 14px; margin: 4px; border-radius: 4px; }
+  .item { padding: 12px 14px 12px 50px; border-bottom: 1px solid #ccc; cursor: pointer; }
+  .item:hover { background: #f0f0f0; }
+  .item.checked::before { content: "\2713"; margin-left: -30px; margin-right: 16px; }
+
+  .table { margin: 20px; height: 900px; background: #fff; border: 1px solid #eee; padding: 20px; color: #999; }
+</style>
+
+
+  <div class="topbar"></div>
+  <div class="header"><h2 style="margin:0">Badge-in-dropdown repro</h2></div>
+
+  <div class="toolbar">
+    <button id="options-btn">Options &#9662;</button>
+    <span>CSV export</span>
+    <span>XLS export</span>
+
+    <!-- Open by default so it's easy to target in the Visual Design Studio -->
+    <div class="dropdown" id="options-dropdown">
+      <div class="group">View Options</div>
+      <!-- Anchor the badge to THIS element -->
+      <div class="item" id="select-results-columns">Select Results Columns</div>
+      <div class="item">Select search fields</div>
+
+      <div class="group">Lines per page</div>
+      <div class="item checked">25 Lines</div>
+      <div class="item">50 Lines</div>
+      <div class="item">100 Lines</div>
+      <div class="item">200 Lines</div>
+
+      <div class="group">Preview size</div>
+      <div class="item checked">32 px</div>
+      <div class="item">48 px</div>
+      <div class="item">64 px</div>
+      <div class="item">80 px</div>
+      <div class="item">96 px</div>
+
+      <div class="group">Saved Views</div>
+      <div class="item">Save View</div>
+      <div class="item">Save as Standard</div>
+
+      <div class="group">Search presets</div>
+      <div class="item">Save Search</div>
+    </div>
+  </div>
+
+  <div class="table">Results table placeholder (page scrolls too)</div>
+
+<script>
+  // Options toggles the dropdown (it starts open)
+  document.getElementById('options-btn').addEventListener('click', function () {
+    document.getElementById('options-dropdown').classList.toggle('hidden');
+  });
+</script>
 
     /* ==============================
        MODAL
