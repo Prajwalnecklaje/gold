@@ -8,6 +8,14 @@
   <title>Shadow DOM + Iframe + Pendo Reproduction</title>
 
   <style>
+
+  body { font-family: system-ui, sans-serif; margin: 24px; max-width: 900px; color: #1d1d1f; background: #fff; }
+  h1 { font-size: 20px; }
+  .note { background: #f4f6fa; border-left: 4px solid #5b6cff; padding: 10px 14px; font-size: 14px; }
+  .layout { display: flex; gap: 16px; flex-wrap: wrap; margin: 20px 0; }
+  #log { background: #111; color: #9f9; font: 12px/1.5 ui-monospace, monospace; padding: 12px; min-height: 120px; white-space: pre-wrap; border-radius: 6px; }
+  select { padding: 4px; }
+
     body {
       font-family: Arial, sans-serif;
       margin: 40px;
@@ -257,6 +265,96 @@
 
   </div>
 
+  <!-- click event propertly  -->
+<h1>Shadow DOM click event property repro</h1>
+<p class="note">
+  This page copies the Unified Document Viewer structure from ticket 242021:<br>
+  • <code>&lt;demo-arc-summary&gt;</code> is the clicked component (the "Summary Icon"). Its checkbox sits <b>two</b> shadow roots deep.<br>
+  • <code>&lt;demo-arm-summary&gt;</code> is a <b>different</b> component (the "Summary panel"). It holds the document title one shadow root deep.<br>
+  The black box shows what the browser reports for each click.
+</p>
+
+<label>Document open in the viewer:
+  <select id="docPicker">
+    <option>9001 - Quality management systems — Requirements - Fifth edition</option>
+    <option>14001 - Environmental management systems — Requirements</option>
+    <option>27001 - Information security management systems — Requirements</option>
+  </select>
+</label>
+
+<!-- Both components live in the regular page DOM (light DOM), side by side -->
+<div class="layout">
+  <demo-arc-summary></demo-arc-summary>
+  <demo-arm-summary></demo-arm-summary>
+</div>
+
+<div id="log">Click the Summary checkbox…</div>
+
+<script>
+  // Inner component: <demo-ext class="extension"> holds the checkbox in ITS OWN shadow root
+  class DemoExt extends HTMLElement {
+    constructor() {
+      super();
+      this.attachShadow({ mode: 'open' }).innerHTML = `
+        <style>label{display:flex;gap:6px;align-items:center;padding:8px 12px;border:1px solid #ccd;border-radius:6px;cursor:pointer}</style>
+        <label><input type="checkbox"> Summary</label>`;
+    }
+  }
+  customElements.define('demo-ext', DemoExt);
+
+  // Clicked component (like a5s-viewer-ext-arc-summary): shadow root -> .extension -> shadow root -> checkbox
+  class DemoArcSummary extends HTMLElement {
+    constructor() {
+      super();
+      this.attachShadow({ mode: 'open' }).innerHTML = `
+        <div style="padding:12px;border:2px dashed #5b6cff;border-radius:8px">
+          <small>arc-summary (clicked component)</small><br><br>
+          <demo-ext class="extension"></demo-ext>
+        </div>`;
+    }
+  }
+  customElements.define('demo-arc-summary', DemoArcSummary);
+
+  // Panel component (like a5s-viewer-ext-arm-summary): shadow root -> demo-arm > .bc-title
+  class DemoArmSummary extends HTMLElement {
+    constructor() {
+      super();
+      this.attachShadow({ mode: 'open' }).innerHTML = `
+        <div style="padding:12px;border:2px dashed #2a9d6f;border-radius:8px;min-width:320px">
+          <small>arm-summary (Summary panel, different component)</small>
+          <demo-arm><span class="bc-title"></span></demo-arm>
+        </div>`;
+      this.update();
+    }
+    update() {
+      this.shadowRoot.querySelector('.bc-title').textContent =
+        document.getElementById('docPicker').value;
+    }
+  }
+  customElements.define('demo-arm-summary', DemoArmSummary);
+
+  document.getElementById('docPicker').addEventListener('change', () =>
+    document.querySelector('demo-arm-summary').update());
+
+  // Shows the "two different targets" problem live.
+  // Pendo listens on document, just like this listener.
+  document.addEventListener('click', (evt) => {
+    const describe = (el) => el && el.tagName
+      ? el.tagName.toLowerCase() + (el.className ? '.' + el.className : '') + (el.type ? `[type="${el.type}"]` : '')
+      : String(el);
+    const real = evt.composedPath()[0];
+    const retargeted = evt.target;
+    document.getElementById('log').textContent =
+      `Real clicked element (composedPath()[0]) : ${describe(real)}\n` +
+      `  -> what Pendo uses to COUNT the feature click\n\n` +
+      `What document sees as evt.target       : ${describe(retargeted)}\n` +
+      `  -> what Pendo uses to MATCH features for click event properties\n\n` +
+      `Does evt.target match a ::shadow rule? No. A ::shadow rule points INSIDE the host,\n` +
+      `and the property lookup only walks UP from evt.target, so no properties are attached.`;
+  }, true);
+</script>
+
+  <!-- end -->
 
   <!-- ==========================================
        MODAL
